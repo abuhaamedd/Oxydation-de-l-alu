@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Oxydation de l'Aluminium — Al₂O₃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a14;
+  --panel:rgba(13,20,38,.72);
+  --panel-border:rgba(148,180,255,.14);
+  --cyan:#38e1ff;
+  --amber:#ffb347;
+  --orange:#fb923c;
+  --rose:#fb7185;
+  --green:#34d399;
+  --text:#e9eefc;
+  --muted:#93a3c4;
+  --radius:22px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  font-family:'Space Grotesk',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  line-height:1.5;
+}
+canvas#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-glow{position:fixed;border-radius:50%;filter:blur(110px);z-index:0;pointer-events:none;opacity:.5}
+.glow-a{width:46vw;height:46vw;background:#0ea5e9;top:-14vw;left:-10vw;animation:drift 18s ease-in-out infinite alternate}
+.glow-b{width:42vw;height:42vw;background:#e11d87;bottom:-16vw;right:-12vw;animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(4vw,3vw) scale(1.12)}}
+
+/* ---------- header ---------- */
+header{
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:16px clamp(14px,4vw,34px);
+  border-bottom:1px solid rgba(148,180,255,.12);
+  background:linear-gradient(180deg,rgba(10,16,32,.85),rgba(10,16,32,.35));
+  backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-dot{width:16px;height:16px;border-radius:50%;flex:0 0 auto;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,var(--orange) 55%,#7c2d12);
+  box-shadow:0 0 18px 3px rgba(251,146,60,.7);animation:pulseDot 2.4s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{box-shadow:0 0 14px 2px rgba(251,146,60,.7)}50%{box-shadow:0 0 26px 6px rgba(251,146,60,.85)}}
+.brand h1{font-family:'Unbounded';font-size:clamp(.82rem,2vw,1.05rem);font-weight:700;letter-spacing:.02em;line-height:1.2}
+.brand p{font-size:.68rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.equation{
+  font-family:'Unbounded';font-weight:700;font-size:clamp(.78rem,1.8vw,1rem);letter-spacing:.04em;
+  padding:9px 18px;border-radius:999px;
+  background:rgba(56,225,255,.07);border:1px solid rgba(56,225,255,.22);
+  color:#c9f3ff;white-space:nowrap;
+}
+.equation .arrow{color:var(--amber);margin:0 .35em;animation:arrowPulse 1.6s ease-in-out infinite}
+@keyframes arrowPulse{0%,100%{transform:translateX(0);opacity:.7}50%{transform:translateX(6px);opacity:1}}
+.chips{display:flex;gap:10px}
+.chip{background:rgba(148,180,255,.08);border:1px solid var(--panel-border);border-radius:14px;padding:6px 16px;text-align:center;min-width:92px}
+.chip label{display:block;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.chip strong{font-family:'Unbounded';font-size:1.05rem;color:#fff;font-weight:700}
+.chip strong.bump{animation:bump .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{40%{transform:scale(1.35);color:var(--amber)}}
+
+/* ---------- scene ---------- */
+main{position:relative;z-index:2;padding:clamp(12px,3vw,26px) clamp(12px,3vw,30px) 40px;display:flex;justify-content:center}
+.scene-card{width:min(1020px,100%);background:var(--panel);border:1px solid var(--panel-border);border-radius:var(--radius);
+  padding:16px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px)}
+.scene-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  padding:7px 14px;border-radius:999px;color:#a8ecff;background:rgba(56,225,255,.09);border:1px solid rgba(56,225,255,.25)}
+.pill.warn{color:#ffd0d9;border-color:rgba(251,113,133,.3);background:rgba(251,113,133,.09)}
+.svg-wrap{position:relative;border-radius:16px;overflow:hidden;background:
+  radial-gradient(120% 100% at 50% 0%,rgba(56,225,255,.06),transparent 55%),
+  radial-gradient(100% 120% at 80% 110%,rgba(251,113,133,.07),transparent 55%),
+  #070b18;
+  border:1px solid rgba(148,180,255,.1)}
+svg#scene{display:block;width:100%;height:auto}
+
+/* SVG atoms */
+.shell{fill:rgba(148,180,255,.05);stroke:rgba(148,180,255,.35);stroke-width:1.4;stroke-dasharray:none}
+.shell.pulse{animation:shellPulse .9s ease-out}
+@keyframes shellPulse{0%{stroke:#5eead4;stroke-width:3;fill:rgba(52,211,153,.18)}100%{stroke:rgba(148,180,255,.35);stroke-width:1.4;fill:rgba(148,180,255,.05)}}
+.nucleus{animation:nucPulse 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center;
+  filter:drop-shadow(0 0 14px rgba(251,146,60,.45))}
+.nucleus-o{filter:drop-shadow(0 0 14px rgba(251,113,133,.45))}
+@keyframes nucPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.nucleus.o-full{filter:drop-shadow(0 0 22px rgba(52,211,153,.75))}
+.nuc-label{fill:#fff;font-weight:700;font-size:15px;text-anchor:middle;pointer-events:none;font-family:'Space Grotesk';letter-spacing:.02em}
+.electron-al{cursor:pointer;filter:drop-shadow(0 0 6px rgba(251,191,36,.9));transition:transform .18s;transform-box:fill-box;transform-origin:center}
+.electron-al:hover{transform:scale(1.35)}
+.electron-o{filter:drop-shadow(0 0 6px rgba(52,211,153,.8));pointer-events:none}
+.slot-empty{fill:none;stroke-width:1.6;stroke-dasharray:4 4;opacity:.55}
+.slot-empty.al{stroke:rgba(251,191,36,.65)}
+.slot-empty.o{stroke:rgba(251,113,133,.65)}
+.charge-tag{opacity:0;transition:opacity .5s}
+.charge-tag.show{opacity:1}
+.charge-tag rect{stroke-width:1.4}
+.charge-tag text{font-weight:700;font-size:12.5px;text-anchor:middle;font-family:'Space Grotesk';fill:#fff}
+.tag-al rect{fill:rgba(154,52,18,.9);stroke:rgba(255,179,71,.8)}
+.tag-o rect{fill:rgba(9,77,60,.92);stroke:rgba(52,211,153,.8)}
+.target-ring{fill:none;stroke:var(--cyan);stroke-width:2;stroke-dasharray:8 9;opacity:0;transition:opacity .3s;
+  animation:spin 12s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.target-label{fill:#67e8f9;font-weight:700;font-size:11px;letter-spacing:3px;text-anchor:middle;opacity:0;transition:opacity .3s;font-family:'Space Grotesk'}
+#targetRingWrap.on .target-ring{opacity:.9}
+#targetRingWrap.on .target-label{opacity:.95}
+.bond{stroke:url(#bondGrad);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(251,113,133,.55))}
+.target-ring,.target-label{pointer-events:none}
+#fxLayer{pointer-events:none}
+
+/* formula badge */
+#formulaBadge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);text-align:center;opacity:0;
+  transition:opacity .5s, transform .6s cubic-bezier(.2,1.4,.35,1);pointer-events:none;z-index:5}
+#formulaBadge.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#formulaBadge span{display:block;font-family:'Unbounded';font-weight:900;font-size:clamp(2.4rem,7vw,4.2rem);letter-spacing:.02em;
+  background:linear-gradient(120deg,#ffd166,#fb7185 55%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(251,113,133,.5))}
+#formulaBadge small{display:inline-block;margin-top:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;font-size:.68rem;color:#c6d4f2;
+  padding:7px 16px;border-radius:999px;background:rgba(7,11,24,.65);border:1px solid rgba(148,180,255,.3)}
+
+/* status */
+.status-bar{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.progress{height:10px;border-radius:999px;background:rgba(148,180,255,.12);overflow:hidden;border:1px solid rgba(148,180,255,.15)}
+#progressFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--amber),var(--rose),var(--cyan));
+  box-shadow:0 0 12px rgba(251,113,133,.6);transition:width .6s cubic-bezier(.2,.8,.3,1)}
+#statusText{min-height:26px;font-size:.95rem;color:#cfdcf7;text-align:center;transition:opacity .3s}
+#statusText.flash{animation:flash .5s}
+@keyframes flash{0%{color:#fff;text-shadow:0 0 14px rgba(255,255,255,.7)}100%{color:#cfdcf7}}
+.legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:.72rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.dot.al{background:radial-gradient(circle at 35% 30%,#ffe3b3,var(--orange) 60%,#7c2d12)}
+.dot.o{background:radial-gradient(circle at 35% 30%,#ffd9e2,var(--rose) 60%,#9f1239)}
+.dot.el{background:radial-gradient(circle at 35% 30%,#fff7e0,#fbbf24 60%,#d97706);box-shadow:0 0 8px rgba(251,191,36,.8)}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:rgba(4,8,18,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility .4s}
+.overlay.shown{opacity:1;visibility:visible;pointer-events:auto}
+.card{width:min(760px,100%);max-height:92vh;overflow-y:auto;background:linear-gradient(160deg,rgba(17,26,48,.96),rgba(10,15,30,.96));
+  border:1px solid rgba(148,180,255,.18);border-radius:26px;padding:clamp(22px,4vw,40px);text-align:center;
+  box-shadow:0 40px 120px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.07);
+  transform:translateY(26px) scale(.96);transition:transform .5s cubic-bezier(.2,.9,.25,1.15)}
+.overlay.shown .card{transform:none}
+.hero{font-family:'Unbounded';font-weight:900;font-size:clamp(1.7rem,5.4vw,2.9rem);line-height:1.12;margin:16px 0 6px;letter-spacing:.01em}
+.hero span{background:linear-gradient(120deg,#ffd166,#fb7185 55%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:#c3cfec;max-width:560px;margin:14px auto 0;font-size:clamp(.9rem,2vw,1.02rem)}
+.lede strong{color:#ffd0a6}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0 8px}
+.step{background:rgba(56,225,255,.05);border:1px solid rgba(56,225,255,.18);border-radius:16px;padding:16px 12px;text-align:center}
+.step .num{width:34px;height:34px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-family:'Unbounded';font-weight:700;font-size:.9rem;
+  background:linear-gradient(135deg,var(--cyan),#38bdf8);color:#04222b;box-shadow:0 0 18px rgba(56,225,255,.5)}
+.step p{font-size:.78rem;color:#c3cfec;line-height:1.45}
+.cta{touch-action:manipulation;cursor:pointer;border:none;border-radius:16px;padding:16px 34px;margin-top:20px;
+  font-family:'Unbounded';font-weight:700;font-size:clamp(.85rem,2vw,1rem);letter-spacing:.04em;color:#2b1200;
+  background:linear-gradient(135deg,#ffd166,#fb923c 55%,#fb7185);box-shadow:0 12px 34px -8px rgba(251,146,60,.65), inset 0 1px 0 rgba(255,255,255,.5);
+  transition:transform .15s, box-shadow .2s}
+.cta:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 18px 44px -8px rgba(251,146,60,.8), inset 0 1px 0 rgba(255,255,255,.5)}
+.cta:active{transform:scale(.97)}
+.ghost{touch-action:manipulation;cursor:pointer;border:1px solid rgba(148,180,255,.3);border-radius:16px;padding:14px 26px;margin-top:14px;
+  background:rgba(148,180,255,.07);color:#cfdcf7;font-family:'Space Grotesk';font-weight:600;font-size:.92rem;transition:background .2s,transform .15s}
+.ghost:hover{background:rgba(148,180,255,.14);transform:translateY(-2px)}
+.hint{margin-top:16px;font-size:.72rem;color:var(--muted);letter-spacing:.05em}
+.badge-soft{display:inline-flex;align-items:center;gap:8px;font-size:.64rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#ffd0a6;
+  background:rgba(251,146,60,.1);border:1px solid rgba(251,146,60,.3);padding:7px 15px;border-radius:999px}
+
+/* ---------- quiz ---------- */
+.quiz-head{display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;margin-bottom:16px}
+.quiz-head h2{font-family:'Unbounded';font-size:.95rem;margin-top:8px;color:#fff}
+.timer-wrap{flex:0 0 auto}
+.timer-wrap svg{display:block;width:74px;height:74px}
+.ring-bg{fill:rgba(10,16,32,.85);stroke:rgba(148,180,255,.18);stroke-width:5}
+.ring-fg{fill:none;stroke:var(--cyan);stroke-width:5;stroke-linecap:round;stroke-dasharray:213.6;stroke-dashoffset:0;
+  transform:rotate(-90deg);transform-origin:center;transition:stroke .3s}
+#timerNum{fill:#fff;font-family:'Unbounded';font-weight:700;font-size:17px}
+#qText{font-size:clamp(1.15rem,3vw,1.55rem);font-weight:700;line-height:1.35;text-align:left;min-height:3.4em;display:flex;align-items:center}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.answer{touch-action:manipulation;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;
+  background:rgba(148,180,255,.06);border:1px solid rgba(148,180,255,.18);border-radius:14px;padding:14px 15px;
+  color:var(--text);font-family:'Space Grotesk';font-size:.92rem;font-weight:600;transition:transform .15s,border-color .2s,background .2s,box-shadow .2s}
+.answer:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(56,225,255,.5);box-shadow:0 8px 26px -10px rgba(56,225,255,.45)}
+.answer .key{flex:0 0 auto;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-family:'Unbounded';font-size:.72rem;
+  background:rgba(56,225,255,.12);color:#a8ecff;border:1px solid rgba(56,225,255,.3)}
+.answer.correct{border-color:var(--green);background:rgba(52,211,153,.14);box-shadow:0 0 22px rgba(52,211,153,.35)}
+.answer.wrong{border-color:var(--rose);background:rgba(251,113,133,.13)}
+.answer.dim{opacity:.4}
+.answer:disabled{cursor:default}
+.explain{margin-top:14px;font-size:.85rem;color:#a8ecff;min-height:1.6em;opacity:0;transition:opacity .35s;text-align:left}
+.explain.show{opacity:1}
+.qdots{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.qdot{width:10px;height:10px;border-radius:50%;background:rgba(148,180,255,.18);transition:background .3s,transform .3s}
+.qdot.done{background:var(--cyan);transform:scale(1.25)}
+.qdot.fail{background:var(--rose)}
+
+/* ---------- end ---------- */
+.stars{display:flex;justify-content:center;gap:12px;margin:18px 0 6px}
+.star{width:58px;height:58px;fill:rgba(148,163,184,.14);stroke:rgba(148,180,255,.35);stroke-width:.9;transition:all .5s}
+.star.on{fill:url(#gradStar);stroke:#ffd166;filter:drop-shadow(0 0 14px rgba(255,209,102,.7));animation:starPop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes starPop{0%{transform:scale(0) rotate(-30deg)}100%{transform:scale(1) rotate(0)}}
+.end-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+.stat{background:rgba(148,180,255,.07);border:1px solid var(--panel-border);border-radius:14px;padding:12px 8px}
+.stat small{display:block;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.stat strong{font-family:'Unbounded';font-size:1.05rem;color:#fff}
+.end-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#gradeTitle{font-family:'Unbounded';font-weight:900;font-size:clamp(1.3rem,4vw,1.9rem);margin-top:14px;
+  background:linear-gradient(120deg,#ffd166,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- responsive ---------- */
+@media (max-width:760px){
+  header{justify-content:center;text-align:center}
+  .brand{flex-wrap:wrap;justify-content:center}
+  .chips{justify-content:center}
+  .steps{grid-template-columns:1fr}
+  .answers{grid-template-columns:1fr}
+  .end-stats{grid-template-columns:repeat(2,1fr)}
+  #qText{text-align:center;justify-content:center}
+  .quiz-head h2{font-size:.8rem}
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div class="bg-glow glow-a"></div>
+<div class="bg-glow glow-b"></div>
+
+<header>
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <div>
+      <h1>Oxydation de l'Aluminium</h1>
+      <p>Chimie interactive · Électrons de valence</p>
+    </div>
+  </div>
+  <div class="equation">2 Al + 3 O <span class="arrow">→</span> Al<sub>2</sub>O<sub>3</sub></div>
+  <div class="chips">
+    <div class="chip"><label>Score</label><strong id="scoreVal">0</strong></div>
+    <div class="chip"><label>Temps</label><strong id="timeVal">00:00</strong></div>
+  </div>
+</header>
+
+<main>
+  <div class="scene-card">
+    <div class="scene-toolbar">
+      <span class="pill" id="phasePill">Phase 1 · Transfert d'électrons</span>
+      <span class="pill warn" id="counterPill">Électrons transférés : 0 / 6</span>
+    </div>
+    <div class="svg-wrap">
+      <svg id="scene" viewBox="0 0 900 540" role="img" aria-label="Simulation d'oxydation de l'aluminium">
+        <defs>
+          <radialGradient id="gAl" cx="35%" cy="30%" r="85%">
+            <stop offset="0%" stop-color="#ffe3b3"/><stop offset="45%" stop-color="#fb923c"/><stop offset="100%" stop-color="#7c2d12"/>
+          </radialGradient>
+          <radialGradient id="gO" cx="35%" cy="30%" r="85%">
+            <stop offset="0%" stop-color="#ffd9e2"/><stop offset="45%" stop-color="#fb7185"/><stop offset="100%" stop-color="#9f1239"/>
+          </radialGradient>
+          <radialGradient id="gElecAl" cx="40%" cy="35%" r="75%">
+            <stop offset="0%" stop-color="#fff7e0"/><stop offset="55%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+          </radialGradient>
+          <radialGradient id="gElecO" cx="40%" cy="35%" r="75%">
+            <stop offset="0%" stop-color="#eafff5"/><stop offset="55%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/>
+          </radialGradient>
+          <linearGradient id="bondGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffb347"/><stop offset="100%" stop-color="#fb7185"/>
+          </linearGradient>
+          <linearGradient id="gradStar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe9a3"/><stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <g id="bondsLayer"></g>
+        <g id="atomsLayer"></g>
+        <g id="fxLayer"></g>
+      </svg>
+      <div id="formulaBadge"><span>Al<sub>2</sub>O<sub>3</sub></span><small>Oxyde d'aluminium · stable</small></div>
+    </div>
+    <div class="status-bar">
+      <div class="progress"><div id="progressFill"></div></div>
+      <p id="statusText">Clique sur un électron de l'aluminium pour le laisser partir vers l'oxygène.</p>
+      <div class="legend">
+        <span><i class="dot al"></i>Aluminium (3 e⁻)</span>
+        <span><i class="dot o"></i>Oxygène (6 e⁻)</span>
+        <span><i class="dot el"></i>Électron de valence</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ======== START ======== -->
+<div id="startScreen" class="overlay shown">
+  <div class="card">
+    <span class="badge-soft">Chimie · Réaction d'oxydation</span>
+    <h1 class="hero">L'Oxydation<br><span>de l'Aluminium</span></h1>
+    <p class="lede">Guide les électrons de valence des atomes d'aluminium vers l'oxygène, remplis les coquilles atomiques jusqu'à la <strong>règle de l'octet</strong> et forme l'<strong>alumine Al₂O₃</strong> — le composé ionique stable qui protège l'aluminium.</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><p>Clique sur les électrons orange des atomes d'aluminium</p></div>
+      <div class="step"><div class="num">2</div><p>Chaque oxygène accueille 2 électrons → octet atteint</p></div>
+      <div class="step"><div class="num">3</div><p>Repasse le quiz de vérification : 5 questions</p></div>
+    </div>
+    <button id="playBtn" class="cta">Lancer la réaction</button>
+    <p class="hint">Astuce : clique sur un oxygène pour lui donner la priorité comme récepteur</p>
+  </div>
+</div>
+
+<!-- ======== QUIZ ======== -->
+<div id="quizScreen" class="overlay">
+  <div class="card">
+    <div class="quiz-head">
+      <div>
+        <span class="badge-soft">Phase 2 · Quiz de vérification</span>
+        <h2 id="qCounter">Question 1 / 5</h2>
+      </div>
+      <div class="timer-wrap">
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="ring-bg" cx="40" cy="40" r="34"/>
+          <circle class="ring-fg" id="ringFg" cx="40" cy="40" r="34"/>
+          <text id="timerNum" x="40" y="46" text-anchor="middle">15</text>
+        </svg>
+      </div>
+    </div>
+    <h3 id="qText"></h3>
+    <div id="answers" class="answers"></div>
+    <p class="explain" id="explain"></p>
+    <div class="qdots" id="qDots"></div>
+  </div>
+</div>
+
+<!-- ======== END ======== -->
+<div id="endScreen" class="overlay">
+  <div class="card">
+    <span class="badge-soft">Fin de la partie · Réaction terminée</span>
+    <h2 id="gradeTitle">Maître de l'oxydation !</h2>
+    <div class="stars">
+      <svg class="star" id="star1" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+      <svg class="star" id="star2" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+      <svg class="star" id="star3" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+    </div>
+    <div class="end-stats">
+      <div class="stat"><small>Score final</small><strong id="finalScore">0</strong></div>
+      <div class="stat"><small>Quiz</small><strong id="finalQuiz">0/5</strong></div>
+      <div class="stat"><small>Temps</small><strong id="finalTime">00:00</strong></div>
+      <div class="stat"><small>Électrons</small><strong id="finalElec">6/6</strong></div>
+    </div>
+    <div class="end-btns">
+      <button id="replayBtn" class="cta">Rejouer la réaction</button>
+      <button id="menuBtn" class="ghost">Menu principal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= AUDIO ================= */
+const AudioFX = {
+  ctx:null,
+  ensure(){
+    try{
+      if(!this.ctx){ const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); }
+      if(this.ctx && this.ctx.state==='suspended') this.ctx.resume();
+    }catch(e){}
+  },
+  tone(f,{t=0,d=0.15,type='sine',v=0.18,slide=null}={}){
+    try{
+      this.ensure(); if(!this.ctx) return;
+      const ctx=this.ctx, now=ctx.currentTime+t;
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type=type; o.frequency.setValueAtTime(f,now);
+      if(slide) o.frequency.exponentialRampToValueAtTime(slide, now+d);
+      g.gain.setValueAtTime(0.0001,now);
+      g.gain.exponentialRampToValueAtTime(v, now+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+d);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now+d+0.06);
+    }catch(e){}
+  },
+  click(){ this.tone(320,{d:0.06,type:'square',v:0.07}); },
+  pop(){ this.tone(540,{d:0.13,type:'triangle',v:0.22,slide:940}); },
+  chime(){ this.tone(740,{d:0.16,v:0.2}); this.tone(1108,{t:0.08,d:0.22,v:0.18}); },
+  octet(){ this.tone(523,{d:0.14,v:0.18}); this.tone(659,{t:0.09,d:0.14,v:0.18}); this.tone(784,{t:0.18,d:0.3,type:'triangle',v:0.2}); },
+  right(){ this.tone(660,{d:0.12,v:0.2}); this.tone(990,{t:0.1,d:0.24,v:0.2}); },
+  wrong(){ this.tone(200,{d:0.34,type:'sawtooth',v:0.13,slide:105}); },
+  fanfare(){ [523,659,784,1047,1319].forEach((f,i)=>this.tone(f,{t:i*0.11,d:0.32,type:'triangle',v:0.2})); },
+  tick(){ this.tone(1050,{d:0.045,type:'square',v:0.05}); }
+};
+
+/* ================= DOM ================= */
+const $ = s => document.querySelector(s);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const scene  = $('#scene');
+const fxLayer = $('#fxLayer'), atomsLayer = $('#atomsLayer'), bondsLayer = $('#bondsLayer');
+const statusText = $('#statusText'), progressFill = $('#progressFill'), counterPill = $('#counterPill');
+const scoreVal = $('#scoreVal'), timeVal = $('#timeVal'), formulaBadge = $('#formulaBadge');
+const phasePill = $('#phasePill');
+
+function elSVG(name, attrs={}){
+  const el = document.createElementNS(SVG_NS, name);
+  for(const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function fmtTime(ms){
+  const s = Math.floor(ms/1000);
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+/* ================= STATE ================= */
+const S = {
+  phase:'start',
+  score:0,
+  transferred:0,
+  selectedO:null,
+  clockStart:0,
+  elapsed:0,
+  clockId:null,
+  quizIdx:0,
+  quizCorrect:0,
+  locked:false,
+  qTimer:null,
+  qSelected:false,
+  lastTickSec:-1,
+  nextTimeout:null
+};
+
+const AL_CFG = [
+  {id:0, x:210, y:160},
+  {id:1, x:210, y:390}
+];
+const O_CFG = [
+  {id:0, x:555, y:125},
+  {id:1, x:715, y:272},
+  {id:2, x:555, y:415}
+];
+
+let AL_ATOMS = [], O_ATOMS = [];
+let targetRingWrap = null;
+
+/* ================= PARTICLES & STARS ================= */
+const particles = [];
+function burst(x,y,color,n=12,speed=110){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2;
+    const sp = speed*(0.35+Math.random());
+    const el = elSVG('circle',{r: 2+Math.random()*2.6, fill: color});
+    fxLayer.appendChild(el);
+    particles.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-24, life:0, max:600+Math.random()*550, el, r0:+el.getAttribute('r')});
+  }
+}
+function sparkle(x,y){
+  const el = elSVG('circle',{r: 1.8+Math.random()*2, fill:'#fbbf24'});
+  fxLayer.appendChild(el);
+  particles.push({x, y, vx:(Math.random()-.5)*40, vy:-10-Math.random()*30, life:0, max:380, el, r0:+el.getAttribute('r')});
+}
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.life += dt;
+    if(p.life >= p.max){ p.el.remove(); particles.splice(i,1); continue; }
+    p.x += p.vx*dt/1000; p.y += p.vy*dt/1000; p.vy += 90*dt/1000;
+    const k = p.life/p.max;
+    p.el.setAttribute('cx', p.x.toFixed(1));
+    p.el.setAttribute('cy', p.y.toFixed(1));
+    p.el.setAttribute('r', (p.r0*(1-k*0.6)).toFixed(2));
+    p.el.setAttribute('opacity', (1-k).toFixed(2));
+  }
+}
+
+const starCanvas = $('#stars');
+const starCtx = starCanvas.getContext('2d');
+let stars = [];
+function sizeStars(){
+  starCanvas.width = window.innerWidth;
+  starCanvas.height = window.innerHeight;
+  stars = Array.from({length: Math.min(120, Math.floor(window.innerWidth/10))}, () => ({
+    x: Math.random()*starCanvas.width,
+    y: Math.random()*starCanvas.height,
+    r: .6 + Math.random()*1.7,
+    p: Math.random()*Math.PI*2,
+    sp: .0006 + Math.random()*0.0016
+  }));
+}
+window.addEventListener('resize', sizeStars);
+sizeStars();
+function drawStars(now){
+  starCtx.clearRect(0,0,starCanvas.width,starCanvas.height);
+  for(const s of stars){
+    const a = .25 + .65*Math.abs(Math.sin(s.p + now*s.sp));
+    starCtx.globalAlpha = a;
+    starCtx.fillStyle = '#dfe8ff';
+    starCtx.beginPath();
+    starCtx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    starCtx.fill();
+  }
+  starCtx.globalAlpha = 1;
+}
+
+let lastFrame = performance.now();
+function frame(now){
+  const dt = Math.min(50, now-lastFrame);
+  lastFrame = now;
+  drawStars(now);
+  updateParticles(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= BUILD SCENE ================= */
+function buildScene(){
+  atomsLayer.innerHTML = '';
+  bondsLayer.innerHTML = '';
+  fxLayer.innerHTML = '';
+  particles.length = 0;
+  formulaBadge.classList.remove('show');
+  S.transferred = 0;
+  S.selectedO = null;
+  AL_ATOMS = []; O_ATOMS = [];
+
+  /* target ring (persistent) */
+  targetRingWrap = elSVG('g',{id:'targetRingWrap', opacity:0});
+  targetRingWrap.style = 'pointer-events:none';
+  const ring = elSVG('circle',{class:'target-ring', r:78, cx:0, cy:0});
+  const rLabel = elSVG('text',{class:'target-label', x:0, y:-88});
+  rLabel.textContent = 'CIBLE';
+  targetRingWrap.appendChild(ring); targetRingWrap.appendChild(rLabel);
+  fxLayer.appendChild(targetRingWrap);
+
+  /* ---- Aluminum atoms ---- */
+  AL_CFG.forEach(cfg=>{
+    const pos = {x:cfg.x, y:cfg.y};
+    const group = elSVG('g',{transform:`translate(${pos.x},${pos.y})`});
+    const shell = elSVG('circle',{class:'shell', r:62});
+    const nucleus = elSVG('circle',{class:'nucleus nucleus-al', r:30, fill:'url(#gAl)'});
+    nucleus.style.animationDelay = (Math.random()*2) + 's';
+    const label = elSVG('text',{class:'nuc-label', x:0, y:5});
+    label.textContent = 'Al';
+    group.appendChild(shell);
+
+    const tag = elSVG('g',{class:'charge-tag tag-al', transform:'translate(0,-96)'});
+    const rect = elSVG('rect',{x:-34, y:-13, width:68, height:26, rx:13});
+    const t = elSVG('text',{x:0, y:5});
+    t.textContent = 'Al³⁺';
+    tag.appendChild(rect); tag.appendChild(t);
+
+    const slots = [];
+    const angles = [-90, 30, 150];
+    angles.forEach((deg,i)=>{
+      const a = deg*Math.PI/180;
+      const local = {x:Math.cos(a)*62, y:Math.sin(a)*62};
+      const e = elSVG('circle',{
+        class:'electron-al',
+        cx:local.x.toFixed(1), cy:local.y.toFixed(1), r:7.5,
+        fill:'url(#gElecAl)',
+        stroke:'rgba(0,0,0,0)', 'stroke-width':'14'
+      });
+      e.dataset.atom = cfg.id; e.dataset.slot = i; e.dataset.kind = 'al';
+      e.addEventListener('click', onAlElectronClick);
+      group.appendChild(e);
+      slots.push({local, filled:true, reserved:false, emptyEl:null, el:e});
+    });
+
+    group.appendChild(nucleus); group.appendChild(label); group.appendChild(tag);
+    atomsLayer.appendChild(group);
+
+    AL_ATOMS.push({id:cfg.id, pos, group, shell, nucleus, tag, slots, remaining:3, charged:false, shellR:62});
+  });
+
+  /* ---- Oxygen atoms ---- */
+  O_CFG.forEach(cfg=>{
+    const pos = {x:cfg.x, y:cfg.y};
+    const group = elSVG('g',{transform:`translate(${pos.x},${pos.y})`});
+    const shell = elSVG('circle',{class:'shell', r:56});
+    shell.addEventListener('click', ()=>selectOxygen(cfg.id));
+    const nucleus = elSVG('circle',{class:'nucleus nucleus-o', r:26, fill:'url(#gO)'});
+    nucleus.style.animationDelay = (Math.random()*2) + 's';
+    const label = elSVG('text',{class:'nuc-label', x:0, y:5});
+    label.textContent = 'O';
+    group.appendChild(shell);
+
+    const tag = elSVG('g',{class:'charge-tag tag-o', transform:'translate(0,-84)'});
+    const rect = elSVG('rect',{x:-30, y:-13, width:60, height:26, rx:13});
+    const t = elSVG('text',{x:0, y:5});
+    t.textContent = 'O²⁻';
+    tag.appendChild(rect); tag.appendChild(t);
+
+    const slots = [];
+    for(let i=0;i<8;i++){
+      const deg = -90 + i*45;
+      const a = deg*Math.PI/180;
+      const local = {x:Math.cos(a)*56, y:Math.sin(a)*56};
+      let el = null, emptyEl = null;
+      if(i<6){
+        el = elSVG('circle',{class:'electron-o', cx:local.x.toFixed(1), cy:local.y.toFixed(1), r:7, fill:'url(#gElecO)'});
+        group.appendChild(el);
+      } else {
+        emptyEl = elSVG('circle',{class:'slot-empty o', cx:local.x.toFixed(1), cy:local.y.toFixed(1), r:6.5});
+        group.appendChild(emptyEl);
+      }
+      slots.push({idx:i, angle:deg, local, filled:i<6, reserved:false, el, emptyEl});
+    }
+
+    group.appendChild(nucleus); group.appendChild(label); group.appendChild(tag);
+    atomsLayer.appendChild(group);
+
+    O_ATOMS.push({id:cfg.id, pos, group, shell, nucleus, tag, slots, shellR:56, celebrated:false});
+  });
+
+  updateTargetRing();
+}
+
+/* ================= HUD / STATUS ================= */
+function setStatus(msg){
+  statusText.textContent = msg;
+  statusText.classList.remove('flash');
+  void statusText.offsetWidth;
+  statusText.classList.add('flash');
+}
+function updateScore(bumpIt){
+  scoreVal.textContent = S.score;
+  if(bumpIt){
+    scoreVal.classList.remove('bump'); void scoreVal.offsetWidth; scoreVal.classList.add('bump');
+  }
+}
+function updateCounter(){
+  counterPill.textContent = `Électrons transférés : ${S.transferred} / 6`;
+  progressFill.style.width = (S.transferred/6*100) + '%';
+}
+function addScore(n){ S.score += n; updateScore(true); }
+
+function startClock(){
+  clearInterval(S.clockId);
+  S.clockStart = Date.now();
+  S.elapsed = 0;
+  S.clockId = setInterval(()=>{
+    S.elapsed = Date.now()-S.clockStart;
+    timeVal.textContent = fmtTime(S.elapsed);
+  }, 400);
+}
+function stopClock(){ clearInterval(S.clockId); S.elapsed = Date.now()-S.clockStart; timeVal.textContent = fmtTime(S.elapsed); }
+
+/* ================= TARGETING ================= */
+function currentTargetO(){
+  const avail = O_ATOMS.filter(o => o.slots.some(s => !s.filled && !s.reserved));
+  if(!avail.length) return null;
+  if(S.selectedO != null){
+    const p = avail.find(o => o.id === S.selectedO);
+    if(p) return p;
+  }
+  const cx = 235, cy = 272;
+  return avail.slice().sort((a,b)=>(Math.hypot(a.pos.x-cx,a.pos.y-cy))-(Math.hypot(b.pos.x-cx,b.pos.y-cy)))[0];
+}
+function updateTargetRing(){
+  if(!targetRingWrap) return;
+  const target = currentTargetO();
+  if(S.phase !== 'sim' || !target){
+    targetRingWrap.classList.remove('on');
+    targetRingWrap.style.opacity = 0;
+    return;
+  }
+  targetRingWrap.setAttribute('transform', `translate(${target.pos.x},${target.pos.y})`);
+  targetRingWrap.style.opacity = 1;
+  targetRingWrap.classList.add('on');
+}
+function selectOxygen(id){
+  if(S.phase !== 'sim') return;
+  const o = O_ATOMS.find(x => x.id === id);
+  if(!o || !o.slots.some(s => !s.filled && !s.reserved)) return;
+  S.selectedO = (S.selectedO === id) ? null : id;
+  AudioFX.click();
+  updateTargetRing();
+}
+
+/* ================= ELECTRON TRANSFER ================= */
+function onAlElectronClick(ev){
+  if(S.phase !== 'sim') return;
+  const el = ev.currentTarget;
+  if(el.dataset.flying) return;
+  const alId = +el.dataset.atom;
+  const al = AL_ATOMS.find(a => a.id === alId);
+  const slotIdx = +el.dataset.slot;
+  const target = currentTargetO();
+  if(!target) return;
+  const slot = target.slots.find(s => !s.filled && !s.reserved);
+  if(!slot) return;
+  slot.reserved = true;
+  el.dataset.flying = '1';
+
+  const from = { x: al.pos.x + parseFloat(el.getAttribute('cx')), y: al.pos.y + parseFloat(el.getAttribute('cy')) };
+  const a = slot.angle*Math.PI/180;
+  const to = { x: target.pos.x + Math.cos(a)*target.shellR, y: target.pos.y + Math.sin(a)*target.shellR };
+
+  /* free the source slot (show empty dashed circle) */
+  const alSlot = al.slots[slotIdx];
+  alSlot.filled = false;
+  al.remaining--;
+  const emptyC = elSVG('circle',{class:'slot-empty al', cx:alSlot.local.x.toFixed(1), cy:alSlot.local.y.toFixed(1), r:6.5});
+  al.group.appendChild(emptyC);
+  alSlot.emptyEl = emptyC;
+
+  /* reparent to fx layer in world coords */
+  fxLayer.appendChild(el);
+  el.setAttribute('cx', from.x); el.setAttribute('cy', from.y);
+
+  AudioFX.pop();
+  sparkle(from.x, from.y);
+
+  const dur = 720 + Math.random()*180;
+  const start = performance.now();
+  const ctrl = { x:(from.x+to.x)/2, y: Math.min(from.y,to.y) - 150 };
+  let sparkCounter = 0;
+
+  function step(now){
+    const t = Math.min(1, (now-start)/dur);
+    const e = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+    const q = {
+      x: (1-e)*(1-e)*from.x + 2*(1-e)*e*ctrl.x + e*e*to.x,
+      y: (1-e)*(1-e)*from.y + 2*(1-e)*e*ctrl.y + e*e*to.y
+    };
+    el.setAttribute('cx', q.x.toFixed(1));
+    el.setAttribute('cy', q.y.toFixed(1));
+    sparkCounter++;
+    if(sparkCounter % 3 === 0) sparkle(q.x, q.y);
+    if(t < 1) requestAnimationFrame(step);
+    else arrive({el, target, slot, alId, to});
+  }
+  requestAnimationFrame(step);
+
+  setStatus('L\'électron migre vers l\'oxygène…');
+  updateTargetRing();
+}
+
+function arrive({el, target, slot, alId, to}){
+  const a = slot.angle*Math.PI/180;
+  const local = { x:Math.cos(a)*target.shellR, y:Math.sin(a)*target.shellR };
+
+  target.group.appendChild(el);
+  el.setAttribute('cx', local.x.toFixed(1));
+  el.setAttribute('cy', local.y.toFixed(1));
+  el.removeEventListener('click', onAlElectronClick);
+  el.classList.remove('electron-al');
+  el.classList.add('electron-o');
+  el.removeAttribute('data-flying');
+  el.removeAttribute('data-atom'); el.removeAttribute('data-slot'); el.removeAttribute('data-kind');
+
+  slot.filled = true;
+  slot.el = el;
+  if(slot.emptyEl) slot.emptyEl.remove();
+
+  S.transferred++;
+  addScore(60);
+  updateCounter();
+  burst(to.x, to.y, '#34d399', 10, 95);
+  AudioFX.chime();
+
+  /* Al charge */
+  const al = AL_ATOMS.find(x => x.id === alId);
+  if(al && al.remaining === 0 && !al.charged){
+    al.charged = true;
+    al.tag.classList.add('show');
+    AudioFX.right();
+  }
+
+  /* O octet */
+  const filledCount = target.slots.filter(s => s.filled).length;
+  if(filledCount === 8 && !target.celebrated){
+    target.celebrated = true;
+    addScore(40);
+    target.tag.classList.add('show');
+    target.nucleus.classList.add('o-full');
+    target.shell.classList.add('pulse');
+    setTimeout(()=>target.shell.classList.remove('pulse'), 1000);
+    burst(target.pos.x, target.pos.y, '#fb7185', 22, 150);
+    setStatus('Octet atteint ! Cet oxygène devient O²⁻.');
+    AudioFX.octet();
+  } else {
+    setStatus('Transfert réussi — l\'oxygène accumule ses électrons…');
+  }
+
+  updateTargetRing();
+
+  if(S.transferred >= 6){
+    S.phase = 'forming';
+    setTimeout(completeReaction, 600);
+  } else {
+    updateTargetRing();
+  }
+}
+
+/* ================= COMPLETION ================= */
+function completeReaction(){
+  stopClock();
+  phasePill.textContent = 'Phase 1 · Terminée ✓';
+  setStatus('Les liaisons ioniques se forment… Al₂O₃ se stabilise !');
+  AudioFX.fanfare();
+
+  /* bonds */
+  const lines = [];
+  AL_ATOMS.forEach(al => O_ATOMS.forEach(o => {
+    const line = elSVG('line',{x1:al.pos.x, y1:al.pos.y, x2:o.pos.x, y2:o.pos.y, class:'bond'});
+    bondsLayer.appendChild(line);
+    lines.push(line);
+  }));
+  lines.forEach((line, i) => {
+    const len = Math.hypot(line.x2.baseVal.value - line.x1.baseVal.value, line.y2.baseVal.value - line.y1.baseVal.value);
+    line.style.strokeDasharray = len;
+    line.style.strokeDashoffset = len;
+    line.getBoundingClientRect();
+    line.style.transition = `stroke-dashoffset .7s cubic-bezier(.4,0,.2,1) ${0.15 + i*0.13}s`;
+    line.style.strokeDashoffset = '0';
+  });
+
+  setTimeout(()=>{
+    formulaBadge.classList.add('show');
+    AL_ATOMS.forEach(al => al.tag.classList.add('show'));
+    O_ATOMS.forEach(o => o.tag.classList.add('show'));
+  }, 260);
+
+  setTimeout(()=>{ openQuiz(); }, 3100);
+}
+
+/* ================= QUIZ ================= */
+const QUIZ = [
+  {
+    q: "Combien d'électrons de valence possède l'atome d'aluminium (Al) ?",
+    options: ["1 électron", "3 électrons", "5 électrons", "8 électrons"],
+    answer: 1,
+    explain: "L'aluminium appartient à la colonne 13 : sa couche externe contient 3 électrons de valence."
+  },
+  {
+    q: "Combien d'électrons de valence possède l'atome d'oxygène (O) ?",
+    options: ["2 électrons", "4 électrons", "6 électrons", "8 électrons"],
+    answer: 2,
+    explain: "L'oxygène appartient à la colonne 16 : il possède 6 électrons de valence."
+  },
+  {
+    q: "Lors de l'oxydation, les atomes d'aluminium ont tendance à…",
+    options: ["gagner 3 électrons", "perdre 3 électrons", "perdre 2 électrons", "ne rien perdre"],
+    answer: 1,
+    explain: "Al perd ses 3 électrons de valence pour devenir un ion Al³⁺ : c'est son oxydation."
+  },
+  {
+    q: "L'oxygène cherche à atteindre la règle de l'octet, c'est-à-dire…",
+    options: ["2 électrons sur la couche externe", "6 électrons sur la couche externe", "8 électrons sur la couche externe", "18 électrons sur la couche externe"],
+    answer: 2,
+    explain: "La règle de l'octet : 8 électrons sur la couche externe — la configuration des gaz nobles."
+  },
+  {
+    q: "Le composé formé par l'aluminium et l'oxygène est…",
+    options: ["de l'eau (H₂O)", "du dioxyde de carbone (CO₂)", "l'alumine Al₂O₃, ionique et stable", "du fer (Fe)"],
+    answer: 2,
+    explain: "2 Al + 3 O → Al₂O₃ : un solide ionique très stable, présent dans de nombreux minéraux."
+  }
+];
+const Q_TIME = 15;
+const answerLetters = ['A','B','C','D'];
+const answerButtons = [];
+let qStart = 0;
+
+function openQuiz(){
+  phasePill.textContent = 'Phase 2 · Quiz de vérification';
+  $('#quizScreen').classList.add('shown');
+  S.quizIdx = 0; S.quizCorrect = 0;
+  askQuestion(0);
+}
+
+function renderDots(){
+  const wrap = $('#qDots');
+  wrap.innerHTML = '';
+  QUIZ.forEach((_, i) => {
+    const d = document.createElement('span');
+    d.className = 'qdot';
+    if(i < S.quizIdx) d.classList.add('done');
+    if(i === S.quizIdx) d.classList.add('done');
+    wrap.appendChild(d);
+  });
+}
+
+function askQuestion(i){
+  clearTimeout(S.nextTimeout);
+  clearInterval(S.qTimer);
+  S.locked = false; S.lastTickSec = -1;
+  const q = QUIZ[i];
+  $('#qCounter').textContent = `Question ${i+1} / ${QUIZ.length}`;
+  $('#qText').textContent = q.q;
+  $('#explain').textContent = '';
+  $('#explain').classList.remove('show');
+
+  const answers = $('#answers');
+  answers.innerHTML = '';
+  answerButtons.length = 0;
+  q.options.forEach((opt, idx) => {
+    const b = document.createElement('button');
+    b.className = 'answer';
+    b.type = 'button';
+    b.innerHTML = `<span class="key">${answerLetters[idx]}</span><span>${opt}</span>`;
+    b.addEventListener('click', () => answer(idx));
+    answers.appendChild(b);
+    answerButtons.push(b);
+  });
+
+  renderDots();
+  updateTimerUI(Q_TIME);
+
+  qStart = Date.now();
+  S.qTimer = setInterval(() => {
+    const left = Q_TIME - (Date.now() - qStart)/1000;
+    if(left <= 0){ answer(null); return; }
+    updateTimerUI(left);
+    const sec = Math.ceil(left);
+    if(sec <= 3 && sec !== S.lastTickSec){ S.lastTickSec = sec; AudioFX.tick(); }
+  }, 100);
+}
+
+function updateTimerUI(left){
+  const frac = Math.max(0, left/Q_TIME);
+  const ring = $('#ringFg');
+  ring.style.strokeDashoffset = String(213.6 * (1 - frac));
+  ring.style.stroke = left > 9 ? '#38e1ff' : (left > 4 ? '#ffb347' : '#fb7185');
+  $('#timerNum').textContent = Math.ceil(left);
+}
+
+function answer(idx){
+  if(S.locked) return;
+  S.locked = true;
+  clearInterval(S.qTimer);
+  const q = QUIZ[S.quizIdx];
+  const correct = (idx === q.answer);
+  const left = Math.max(0, Q_TIME - (Date.now() - qStart)/1000);
+
+  answerButtons.forEach((btn, i) => {
+    btn.disabled = true;
+    if(i === q.answer) btn.classList.add('correct');
+    else if(i === idx) btn.classList.add('wrong');
+    else btn.classList.add('dim');
+  });
+
+  const explain = $('#explain');
+  explain.textContent = (correct ? '✓ Correct ! ' : '✗ Incorrect. ') + q.explain;
+  explain.classList.add('show');
+
+  const dots = document.querySelectorAll('#qDots .qdot');
+  dots.forEach((d, i) => {
+    if(i === S.quizIdx){ d.classList.remove('done'); d.classList.add(correct ? 'done' : 'fail'); }
+  });
+
+  if(correct){
+    S.quizCorrect++;
+    const bonus = 120 + Math.round(left) * 4;
+    addScore(bonus);
+    AudioFX.right();
+  } else {
+    AudioFX.wrong();
+  }
+
+  S.nextTimeout = setTimeout(() => {
+    if(S.quizIdx + 1 < QUIZ.length){
+      S.quizIdx++;
+      askQuestion(S.quizIdx);
+    } else {
+      openEnd();
+    }
+  }, 1850);
+}
+
+/* ================= END ================= */
+function openEnd(){
+  S.phase = 'end';
+  clearInterval(S.clockId);
+  const accuracy = S.quizCorrect / QUIZ.length;
+
+  let title, stars = 0;
+  if(accuracy >= 1){ title = 'Maître de l\'oxydation !'; stars = 3; }
+  else if(accuracy >= 0.6){ title = 'Chimiste confirmé !'; stars = 2; }
+  else if(accuracy >= 0.4){ title = 'Apprenti chimiste'; stars = 1; }
+  else { title = 'À réviser : l\'octet !'; stars = 0; }
+
+  $('#gradeTitle').textContent = title;
+  $('#finalScore').textContent = S.score;
+  $('#finalQuiz').textContent = `${S.quizCorrect}/5`;
+  $('#finalTime').textContent = fmtTime(S.elapsed);
+  $('#finalElec').textContent = '6/6';
+
+  ['star1','star2','star3'].forEach((id, i) => {
+    const s = $('#'+id);
+    s.classList.remove('on');
+    if(i < stars) setTimeout(()=>s.classList.add('on'), 300 + i*280);
+  });
+
+  $('#quizScreen').classList.remove('shown');
+  $('#endScreen').classList.add('shown');
+  phasePill.textContent = 'Quiz terminé ✓';
+  AudioFX.fanfare();
+}
+
+/* ================= RESET / FLOW ================= */
+function resetGame(){
+  clearInterval(S.clockId);
+  clearInterval(S.qTimer);
+  clearTimeout(S.nextTimeout);
+  S.score = 0;
+  S.selectedO = null;
+  S.transferred = 0;
+  S.phase = 'sim';
+  S.locked = false;
+  updateScore(false);
+  timeVal.textContent = '00:00';
+  counterPill.textContent = 'Électrons transférés : 0 / 6';
+  progressFill.style.width = '0%';
+  phasePill.textContent = 'Phase 1 · Transfert d\'électrons';
+  phasePill.classList.remove('warn');
+  buildScene();
+  setStatus('Clique sur un électron de l\'aluminium pour le laisser partir vers l\'oxygène.');
+  startClock();
+}
+
+/* ================= BINDINGS ================= */
+$('#playBtn').addEventListener('click', () => {
+  AudioFX.ensure(); AudioFX.click();
+  $('#startScreen').classList.remove('shown');
+  resetGame();
+});
+
+$('#replayBtn').addEventListener('click', () => {
+  AudioFX.click();
+  $('#endScreen').classList.remove('shown');
+  resetGame();
+});
+
+$('#menuBtn').addEventListener('click', () => {
+  AudioFX.click();
+  $('#endScreen').classList.remove('shown');
+  resetGame();
+  $('#startScreen').classList.add('shown');
+});
+
+/* initial build (backdrop behind start screen) */
+buildScene();
+updateScore(false);
+updateCounter();
+</script>
+</body>
+</html>
